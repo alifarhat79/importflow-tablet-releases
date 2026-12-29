@@ -1,0 +1,8 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;if((Get-FileHash 'base.bin').Hash -ne 'BASEHASH'){throw 'Plantilla incorrecta'};if(!(Test-Path 'apksig.jar')){curl.exe -fsSL --retry 3 --proto '=https' 'https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.7.3/apksig-8.7.3.jar' -o apksig.jar};if((Get-FileHash 'apksig.jar').Hash -ne 'JARHASH'){throw 'Firma del componente incorrecta'};$folder=Join-Path $env:LOCALAPPDATA 'AliCinemaTV\Casa-JDK17';if(!(Test-Path (Join-Path $folder 'bin\java.exe'))){Write-Host 'Preparando Java 17 para Windows. Solo la primera vez...';$meta=Invoke-RestMethod -Uri 'https://api.adoptium.net/v3/assets/latest/17/hotspot?architecture=x64&image_type=jdk&os=windows&vendor=eclipse';$pkg=@($meta)[0].binary.package;if($pkg.link -notlike 'https://github.com/adoptium/*'){throw 'Paquete desconocido'};$tmp=Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'));curl.exe -fsSL --retry 3 --proto '=https' $pkg.link -o ($tmp+'.zip');if((Get-FileHash ($tmp+'.zip')).Hash -ne $pkg.checksum){throw 'JDK sin verificar'};Expand-Archive -LiteralPath ($tmp+'.zip') -DestinationPath $tmp;$dir=Get-ChildItem -LiteralPath $tmp -Directory -Filter 'jdk*' | Select-Object -First 1;[IO.Directory]::CreateDirectory((Split-Path $folder)) | Out-Null;Move-Item -LiteralPath $dir.FullName -Destination $folder;Remove-Item -LiteralPath ($tmp+'.zip')}"
+if errorlevel 1 goto end
+"%LOCALAPPDATA%\AliCinemaTV\Casa-JDK17\bin\java.exe" -cp apksig.jar Personalizar.java
+:end
+pause

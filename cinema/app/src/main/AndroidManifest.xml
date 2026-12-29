@@ -4,8 +4,8 @@
  <uses-feature android:name="android.software.leanback" android:required="false"/>
  <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
  <queries><package android:name="com.netflix.ninja"/><package android:name="com.disney.disneyplus"/><package android:name="com.google.android.youtube.tv"/><package android:name="com.amazon.amazonvideo.livingroom"/><package android:name="com.wbd.stream"/></queries>
- <application android:label="Ali Cinema" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@drawable/mark" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
-  <activity android:name=".Cinema" android:screenOrientation="landscape" android:windowSoftInputMode="adjustResize" android:exported="true">
+ <application android:label="Ali Cinema Casa" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@drawable/mark" android:banner="@drawable/banner" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+  <activity android:name="casa.ali.cinema.Cinema" android:screenOrientation="landscape" android:windowSoftInputMode="adjustResize" android:exported="true">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
     <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>

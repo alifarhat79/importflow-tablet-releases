@@ -104,6 +104,16 @@ public class Cinema extends Activity {
         web=prefs.getBoolean("web",false);
         user=prefs.getString("user","");shows=prefs.getBoolean("shows",false);
         try{secret=vault(prefs.getString("saved",""),false);}catch(Exception e){secret=null;}
+        if(secret==null&&!prefs.getBoolean("manual",false)){
+            try(java.io.InputStream in=getAssets().open("home.json")){
+                java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+                byte[] buf=new byte[1024];int n;
+                while((n=in.read(buf))!=-1){if(data.size()+n>16384)throw new java.io.IOException();data.write(buf,0,n);}
+                org.json.JSONObject o=new org.json.JSONObject(data.toString("UTF-8"));
+                String u=o.getString("user"),p=o.getString("password");
+                if(!u.trim().isEmpty()&&!p.isEmpty()){user=u;secret=p;}
+            }catch(Exception ignored){}
+        }
         if(secret==null)login("");else scan(false);
     }
     void login(String error){
@@ -118,14 +128,14 @@ public class Cinema extends Activity {
         EditText pass=new EditText(this);pass.setSingleLine();pass.setHint("Contraseña del disco");pass.setSaveEnabled(false);
         pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         form.addView(account,px(410),px(48));form.addView(pass,px(410),px(48));
-        CheckBox remember=new CheckBox(this);remember.setText("Recordar en esta TV con cifrado");remember.setChecked(prefs.contains("saved"));form.addView(remember);
+        CheckBox remember=new CheckBox(this);remember.setText("Recordar en esta TV con cifrado");remember.setChecked(true);form.addView(remember);
         CheckBox online=new CheckBox(this);online.setText("Buscar pósteres en Cinemeta si faltan en el SSD");online.setChecked(web);form.addView(online);
         form.addView(text("Al activarlo se enviarán títulos y categoría a Cinemeta. Las imágenes se descargan de Internet.",13,GRAY));gap(form,10);
         action(form,"Conectar al disco  ›",()->{
             user=account.getText().toString().trim();secret=pass.getText().toString();
             if(user.isEmpty()||secret.isEmpty()){toast("Completa los dos campos");return;}
             web=online.isChecked();
-            prefs.edit().remove("saved").putBoolean("web",web).putString("user",user).apply();
+            prefs.edit().putBoolean("manual",true).remove("saved").putBoolean("web",web).putString("user",user).apply();
             scan(remember.isChecked());
         });
         if(user.isEmpty())account.requestFocus();else pass.requestFocus();
@@ -213,7 +223,7 @@ public class Cinema extends Activity {
         nav(side,"▣    Series",2,()->jump(2));nav(side,"▷    Continuar",3,()->jump(3));
         nav(side,"☆    Mi lista",4,()->jump(4));nav(side,"⌕    Buscar",5,this::search);
         gap(side,10);nav(side,"↻    Actualizar",6,()->scan(false));
-        nav(side,"○    Cuenta",7,()->{prefs.edit().remove("saved").apply();secret=null;Disk old=disk;disk=null;files.execute(old::close);login("");});
+        nav(side,"○    Cuenta",7,()->{prefs.edit().putBoolean("manual",true).remove("saved").apply();secret=null;Disk old=disk;disk=null;files.execute(old::close);login("");});
         frame.addView(rail,px(Math.max(140,width*17/100)),-1);
         root=line(true);root.setPadding(px(25),px(15),px(22),px(12));
         frame.addView(root,new LinearLayout.LayoutParams(0,-1,1));setContentView(frame);

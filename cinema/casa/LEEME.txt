@@ -1,0 +1,9 @@
+Extrae toda la carpeta en tu PC Windows x64, fuera de unidades compartidas o sincronizadas.
+Abre Crear-APK.cmd. Se descargan Java 17 y el firmador de Android si hacen falta.
+Introduce en la PC el usuario y la clave del SSD. La clave no aparece al escribir.
+El archivo AliCinema-Casa-1.3.apk incluye la clave y cualquier persona con acceso al APK puede extraerla.
+Usa una cuenta de solo lectura y una red de confianza. No publiques ni compartas el archivo privado.
+Transfiere la copia por un medio privado a la TV, instálala y elimina las copias del instalador.
+El APK se conecta a 192.168.88.1/Usb. Cuenta permite cambiar los datos en esa instalación.
+Cada generación tiene su propia firma. Para instalar otra copia de Casa, desinstala primero la anterior.
+La edición normal Ali Cinema es independiente.
