@@ -21,11 +21,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
       - name: Compile and verify
         working-directory: cinema
         run: |
           set -eo pipefail
-          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
           gradle --console=plain :app:testDebugUnitTest :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk AliCinemaTV-1.2.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose AliCinemaTV-1.2.apk
