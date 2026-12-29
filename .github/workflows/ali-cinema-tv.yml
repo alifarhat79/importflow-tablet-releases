@@ -2,7 +2,7 @@ name: Ali Cinema TV
 on:
   push:
     branches: [ali-cinema-tv-1-2]
-    paths: ['cinema/**']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -42,6 +42,6 @@ jobs:
           mkdir -p downloads
           cp cinema/AliCinemaTV-1.2.* downloads/
           git add downloads/
-          git commit -m 'Publish verified Ali Cinema TV 1.2 APK'
+          git commit -m 'Publish verified Ali Cinema TV 1.2 APK [skip ci]'
           gh auth setup-git
           git push origin HEAD:refs/heads/ali-cinema-tv-1-2
