@@ -1,0 +1,47 @@
+name: Ali Cinema TV
+on:
+  push:
+    branches: [ali-cinema-tv-1-2]
+    paths: ['cinema/**']
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile and verify
+        working-directory: cinema
+        run: |
+          set -eo pipefail
+          sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+          gradle --console=plain :app:testDebugUnitTest :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk AliCinemaTV-1.2.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose AliCinemaTV-1.2.apk
+          sha256sum AliCinemaTV-1.2.apk > AliCinemaTV-1.2.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AliCinemaTV
+          path: cinema/AliCinemaTV-1.2.*
+      - name: Publish to the dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p downloads
+          cp cinema/AliCinemaTV-1.2.* downloads/
+          git add downloads/
+          git commit -m 'Publish verified Ali Cinema TV 1.2 APK'
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ali-cinema-tv-1-2
