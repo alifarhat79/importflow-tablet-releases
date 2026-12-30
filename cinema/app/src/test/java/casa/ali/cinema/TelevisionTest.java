@@ -11,6 +11,10 @@ import android.view.ViewGroup;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=33,qualifiers="w960dp-h540dp-land-mdpi")
 public class TelevisionTest {
+  int measured(GridView grid){
+    grid.measure(View.MeasureSpec.makeMeasureSpec(740,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(408,View.MeasureSpec.EXACTLY));
+    return grid.getNumColumns();
+  }
   GridView find(View v){
     if(v instanceof GridView)return (GridView)v;
     if(v instanceof ViewGroup){
@@ -29,10 +33,10 @@ public class TelevisionTest {
       a.home();
       assertEquals(1,a.section);
       GridView grid=find(a.root);assertNotNull(grid);
-      assertEquals(13,grid.getCount());assertEquals(5,grid.getRequestedNumColumns());
+      assertEquals(13,grid.getCount());assertEquals(5,measured(grid));
       assertFalse(a.list.get(0).series);
       a.prefs.edit().putInt("columns",7).commit();a.jump(2);
-      grid=find(a.root);assertEquals(7,grid.getRequestedNumColumns());assertEquals(1,grid.getCount());
+      grid=find(a.root);assertEquals(7,measured(grid));assertEquals(1,grid.getCount());
       assertTrue(a.list.get(0).series);assertEquals(2,a.list.get(0).items.size());
       a.onBackPressed();assertEquals(1,a.section);
     }

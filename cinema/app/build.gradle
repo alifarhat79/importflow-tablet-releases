@@ -10,7 +10,11 @@ android {
         versionCode 5
         versionName '1.4'
     }
-    testOptions { unitTests.includeAndroidResources = true }
+    testOptions { unitTests.includeAndroidResources = true
+        unitTests.all {
+            testLogging { events "passed", "failed"; exceptionFormat "full" }
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
