@@ -51,6 +51,21 @@ final class Title {
         }
     }
     String label(){return String.format(Locale.ROOT,"T%02d  ·  %s%s",season,number>0?String.format(Locale.ROOT,"E%02d   ",number):"",path.substring(path.lastIndexOf('/')+1));}
+    static String lookup(String name){
+        String text=clean(name).replaceAll("(?i)\\[(?:www\\.|https?://)[^\\]]*\\]"," ")
+            .replaceAll("(?i)\\b(?:web[ -]?dl|b[dr]rip|blu[ -]?ray|remux|webrip|dvdrip|hdrip|x26[45]|h[ .]?26[45]|aac|ac3|dts|dual audio|dublado|legendado|latino|castellano|multi audio)\\b.*","")
+            .replaceAll("(?i)\\s+[\\[(]?(?:19|20)\\d{2}[\\])]?([\\s\\-].*)?$","")
+            .replaceAll("^[\\s.-]+|[\\s\\[(-]+$","").replaceAll("\\s+"," ").trim();
+        return text.isEmpty()?name:text;
+    }
+    static int confidence(String q,String candidate){
+        String a=norm(q),b=norm(candidate);
+        if(a.isEmpty()||b.isEmpty())return 0;
+        if(a.equals(b))return 100;
+        if(Math.min(a.length(),b.length())>=6&&(a.startsWith(b)||b.startsWith(a))
+            &&Math.min(a.length(),b.length())*4>=Math.max(a.length(),b.length())*3)return 78;
+        return 0;
+    }
     String query(){String q=title.replaceFirst("\\s*[\\[(]?(?:19|20)\\d{2}[\\])]?$","").trim();return q.isEmpty()?title:q;}
     String key(){return show?"S/"+seriesRoot:"M/"+path;}
 }

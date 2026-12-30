@@ -34,7 +34,7 @@ public class Personalizar {
         }
         byte[] config=("{\"user\":"+quote(u)+",\"password\":"+quote(p)+"}").getBytes(StandardCharsets.UTF_8);
         require(config.length<=16384);
-        Path out=Path.of(test?"prueba.apk":"AliCinema-Casa-1.3.apk").toAbsolutePath();
+        Path out=Path.of(test?"prueba.apk":"AliCinema-Casa-1.4.apk").toAbsolutePath();
         if(Files.exists(out))throw new IOException("Ya existe el APK. Muevelo antes de continuar.");
         Path work=Files.createTempDirectory(out.getParent(),".generando-");
         Path keyfile=work.resolve("local.p12"), signed=work.resolve("signed.apk"), temp=work.resolve("local.zip");

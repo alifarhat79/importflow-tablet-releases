@@ -26,4 +26,11 @@ public class TitleTest {
    for(String path:new String[]{"$RECYCLE.BIN/01.mp4","System Volume Information/a.mkv",".cache/x.mp4","solo.mp4"})
      assertFalse(Title.eligible(path));
  }
+ @Test public void caratulas(){
+    assertEquals("Interstellar",Title.lookup("Interstellar.2014.1080p.BluRay"));
+    assertEquals("Dune",Title.lookup("Dune (2021) WEB-DL"));
+    assertEquals("1917",Title.lookup("1917 (2019)"));
+    assertEquals(100,Title.confidence("Órbita","Orbita"));
+    assertEquals(0,Title.confidence("Up","Upgrade"));
+ }
 }

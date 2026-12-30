@@ -24,6 +24,7 @@ import androidx.media3.ui.PlayerView;
 public class Cinema extends Activity {
     static final int GOLD=0xffb59aff,WHITE=0xfff5f7ff,GRAY=0xffa6b9cb,NAVY=0xff0c0c10,PANEL=0xff1a1921;
     final ExecutorService files=Executors.newSingleThreadExecutor(),art=Executors.newFixedThreadPool(3);
+    final ExecutorService stills=Executors.newSingleThreadExecutor();
     final Covers covers=new Covers();
     final Handler main=new Handler(Looper.getMainLooper());
     SharedPreferences prefs;
@@ -99,7 +100,7 @@ public class Cinema extends Activity {
         return new String(c.doFinal(Base64.decode(a[1],2)),"UTF-8");
     }
     @Override protected void onCreate(Bundle state){
-        super.onCreate(state);
+        super.onCreate(state);covers.init(getCacheDir());files.execute(covers::trim);
         prefs=getSharedPreferences("cinema",MODE_PRIVATE);
         web=prefs.getBoolean("web",false);
         user=prefs.getString("user","");shows=prefs.getBoolean("shows",false);
@@ -134,7 +135,7 @@ public class Cinema extends Activity {
         action(form,"Conectar al disco  ›",()->{
             user=account.getText().toString().trim();secret=pass.getText().toString();
             if(user.isEmpty()||secret.isEmpty()){toast("Completa los dos campos");return;}
-            web=online.isChecked();
+            web=online.isChecked();if(web)prefs.edit().putBoolean("posterDecision",true).apply();
             prefs.edit().putBoolean("manual",true).remove("saved").putBoolean("web",web).putString("user",user).apply();
             scan(remember.isChecked());
         });
@@ -156,7 +157,7 @@ public class Cinema extends Activity {
                     disk=ready;
                     if(save)try{prefs.edit().putString("saved",vault(p,true)).apply();}catch(Exception e){toast("No se pudo guardar la clave. Sesión temporal.");}
                     if(ready.skipped>0)toast("No se pudieron leer "+ready.skipped+" elementos");
-                    selected=0;home();
+                    selected=0;covers.misses.clear();home();if(!prefs.contains("posterDecision"))posterOptions();
                 });
             }catch(Exception e){
                 if(d!=null)d.close();
@@ -164,8 +165,28 @@ public class Cinema extends Activity {
             }
         });
     }
-    int section=0;
+    int section=1;
     String query="";
+    void posterOptions(){
+        new AlertDialog.Builder(this).setTitle("Pósteres de películas y series")
+          .setMessage("Primero se buscan las imágenes del SSD. Si faltan, ¿quieres enviar el título y la categoría a Cinemeta para buscar la carátula? Si no hay coincidencia, intentaremos mostrar una foto del vídeo.")
+          .setPositiveButton("Activar Internet",(a,b)->artMode(true))
+          .setNegativeButton("Solo SSD",(a,b)->artMode(false)).show();
+    }
+    void artMode(boolean enabled){
+        web=enabled;covers.misses.clear();prefs.edit().putBoolean("web",web).putBoolean("posterDecision",true).apply();home();
+    }
+    void posterTitle(Group g){
+        Title t=g.items.get(0);String key="lookup/"+t.key();
+        EditText edit=new EditText(this);edit.setSingleLine();edit.setText(prefs.getString(key,Title.lookup(t.title)));
+        new AlertDialog.Builder(this).setTitle("Buscar póster por título").setView(edit)
+            .setMessage("Escribe el título original. Las imágenes del SSD tienen prioridad.")
+            .setPositiveButton("Buscar",(a,b)->{
+                String q=edit.getText().toString().trim();
+                if(q.isEmpty())prefs.edit().remove(key).apply();else prefs.edit().putString(key,q).apply();
+                covers.misses.clear();details(g);
+            }).setNegativeButton("Cancelar",null).show();
+    }
     void jump(int n){section=n;selected=0;home();}
     boolean fav(Group g){return prefs.getBoolean("fav/"+g.items.get(0).key(),false);}
     void toggle(Group g){prefs.edit().putBoolean("fav/"+g.items.get(0).key(),!fav(g)).apply();toast(fav(g)?"Añadido a Mi lista":"Quitado de Mi lista");}
@@ -215,23 +236,31 @@ public class Cinema extends Activity {
         LinearLayout frame=line(false);frame.setBackgroundColor(NAVY);
         ScrollView rail=new ScrollView(this);LinearLayout side=line(true);rail.addView(side);
         rail.setBackgroundColor(0xff111116);rail.setVerticalScrollBarEnabled(false);
-        side.setPadding(px(10),px(25),px(10),px(12));
+        side.setPadding(px(10),px(18),px(10),px(12));
         LinearLayout logo=line(false);side.addView(logo);gap(logo,9);
         for(String part:new String[]{"ALI"," TV •"}){TextView v=text(part,22,part.equals("ALI")?WHITE:GOLD);v.setTypeface(Typeface.DEFAULT_BOLD);logo.addView(v);}
-        gap(side,33);side.addView(text("   E X P L O R A R",10,GRAY));gap(side,10);
-        nav(side,"⌂    Inicio",0,()->jump(0));nav(side,"▤    Películas",1,()->jump(1));
-        nav(side,"▣    Series",2,()->jump(2));nav(side,"▷    Continuar",3,()->jump(3));
+        gap(side,19);side.addView(text("   E X P L O R A R",10,GRAY));gap(side,10);
+        nav(side,"⌂    Destacados",0,()->jump(0));
+        nav(side,"▷    Continuar",3,()->jump(3));
         nav(side,"☆    Mi lista",4,()->jump(4));nav(side,"⌕    Buscar",5,this::search);
-        gap(side,10);nav(side,"↻    Actualizar",6,()->scan(false));
+        nav(side,"▥    Pósteres",8,this::posterOptions);gap(side,6);nav(side,"↻    Actualizar",6,()->scan(false));
         nav(side,"○    Cuenta",7,()->{prefs.edit().putBoolean("manual",true).remove("saved").apply();secret=null;Disk old=disk;disk=null;files.execute(old::close);login("");});
         frame.addView(rail,px(Math.max(140,width*17/100)),-1);
         root=line(true);root.setPadding(px(25),px(15),px(22),px(12));
         frame.addView(root,new LinearLayout.LayoutParams(0,-1,1));setContentView(frame);
         LinearLayout bar=line(false);bar.setGravity(Gravity.CENTER_VERTICAL);root.addView(bar);
-        LinearLayout greet=line(true);greet.addView(text("TU ENTRETENIMIENTO EN CASA",10,GRAY));gap(greet,5);
-        greet.addView(text("Hola, "+user+"  ✦",17,WHITE));
-        bar.addView(greet,new LinearLayout.LayoutParams(0,-2,1));
-        action(bar,"Buscar",this::search);gap(bar,14);bar.addView(text("●   SSD  /  Usb",12,GOLD));
+        TextView movies=action(bar,"Películas",()->jump(1));gap(bar,9);
+        TextView seriesButton=action(bar,"Series",()->jump(2));gap(bar,10);
+        for(TextView tab:new TextView[]{movies,seriesButton}){
+            boolean on=tab==movies?section==1:section==2;
+            tab.setTextColor(on?GOLD:GRAY);tab.setBackground(box(on?0xff30244a:PANEL,9));
+            tab.setOnFocusChangeListener((a,f)->{tab.setTextColor(f?NAVY:on?GOLD:GRAY);tab.setBackground(box(f?GOLD:on?0xff30244a:PANEL,9));});
+        }
+        bar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        int cols=prefs.getInt("columns",width>=1150?6:5);
+        TextView size=action(bar,cols+" columnas",()->{prefs.edit().putInt("columns",cols>=7?4:cols+1).apply();home();});
+        size.setTextSize(13);gap(bar,8);
+        TextView posters=action(bar,web?"Pósteres · Online":"Pósteres · SSD",this::posterOptions);posters.setTextSize(13);
         gap(root,14);
         if(section==0){
             root.addView(text("Tus aplicaciones",12,WHITE));gap(root,8);
@@ -283,7 +312,7 @@ public class Cinema extends Activity {
         root.addView(text(names[section]+"   ·   "+list.size(),22,WHITE));gap(root,10);
         Runnable refresh=()->{};
         GridView grid=new GridView(this);
-        int cols=getResources().getConfiguration().screenWidthDp>=1050?6:5;
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setVerticalScrollBarEnabled(false);grid.setFocusable(true);movies.setId(View.generateViewId());seriesButton.setId(View.generateViewId());grid.setNextFocusUpId((section==2?seriesButton:movies).getId());
         grid.setNumColumns(cols);grid.setHorizontalSpacing(px(10));grid.setVerticalSpacing(px(9));
         grid.setSelector(new ColorDrawable(Color.TRANSPARENT));grid.setClipToPadding(false);grid.setPadding(0,px(6),0,px(8));
         root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
@@ -295,11 +324,12 @@ public class Cinema extends Activity {
                 Group g=list.get(i);
                 LinearLayout cell=line(true);cell.setPadding(px(5),px(5),px(5),px(6));
                 android.graphics.drawable.StateListDrawable colors=new android.graphics.drawable.StateListDrawable();
-                GradientDrawable ring=box(0xff293849,10);ring.setStroke(px(3),GOLD);
+                GradientDrawable ring=box(0xff392c54,10);ring.setStroke(px(3),GOLD);
                 colors.addState(new int[]{android.R.attr.state_selected},ring);colors.addState(new int[]{},box(PANEL,10));cell.setBackground(colors);
-                cover(cell,g,Math.max(130,((parent.getWidth()-px(10)*(cols-1))/cols-px(10))*3/2));
+                int usable=parent.getWidth()>0?parent.getWidth():px(width-Math.max(140,width*17/100)-47);
+                cover(cell,g,Math.max(px(80),((usable-px(10)*(cols-1))/cols-px(10))*3/2));
                 gap(cell,6);
-                TextView cap=text(g.title,15,WHITE);cap.setSingleLine();cap.setEllipsize(TextUtils.TruncateAt.END);cell.addView(cap);
+                TextView cap=text(g.title,cols>=6?12:14,WHITE);cap.setSingleLine();cap.setEllipsize(TextUtils.TruncateAt.END);cell.addView(cap);
                 Title t=g.items.get(0);
                 cell.addView(text(g.series?g.items.size()+(g.items.size()==1?" episodio":" episodios"):prefs.getLong("at/"+t.path,0)>0?"Continuar viendo":"Película",12,GRAY));
                 return cell;
@@ -323,12 +353,27 @@ public class Cinema extends Activity {
         ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(image,-1,-1);
         parent.addView(frame,-1,height);
         int stamp=epoch;Disk d=disk;boolean online=web;
+        Title t=group.items.get(0);
+        String lookup=prefs.getString("lookup/"+t.key(),group.title);
         image.post(()->{
             if(stamp!=epoch||isDestroyed())return;
             art.execute(()->{
-                if(stamp!=epoch||!image.isAttachedToWindow())return;
-                Bitmap b=covers.poster(d,group.items.get(0),group.series,group.title,online);
-                if(b!=null)main.post(()->{if(stamp==epoch){initial.setVisibility(View.GONE);image.setImageBitmap(b);}});
+                if(stamp!=epoch)return;
+                Bitmap poster=covers.poster(d,t,group.series,lookup,online);
+                if(poster!=null){
+                    main.post(()->{if(stamp==epoch){initial.setVisibility(View.GONE);image.setImageBitmap(poster);}});
+                }else main.post(()->{
+                    if(stamp!=epoch||!frame.isAttachedToWindow()||isDestroyed())return;
+                    stills.execute(()->{
+                        if(stamp!=epoch)return;
+                        Bitmap still=covers.thumbnail(d,t);
+                        main.post(()->{
+                            if(stamp!=epoch)return;
+                            if(still!=null){initial.setVisibility(View.GONE);image.setImageBitmap(still);}
+                            else {initial.setTextSize(14);initial.setText(group.title+"\n\nSin imagen");}
+                        });
+                    });
+                });
             });
         });
     }
@@ -341,6 +386,7 @@ public class Cinema extends Activity {
         LinearLayout info=line(true);row.addView(info,new LinearLayout.LayoutParams(0,-1,1));
         TextView header=text(g.title,26,WHITE);header.setMaxLines(2);info.addView(header);gap(info,10);
         info.addView(text(g.series?"Elige un episodio":"Tu SSD   /   Usb",15,GOLD));gap(info,10);
+        action(info,web?"Corregir título del póster":"Activar pósteres en línea",()->{if(web)posterTitle(g);else posterOptions();});gap(info,8);
         ScrollView sc=new ScrollView(this);LinearLayout choices=line(true);sc.addView(choices);
         info.addView(sc,new LinearLayout.LayoutParams(-1,0,1));TextView first=null;
         int lastSeason=-1;
@@ -399,7 +445,7 @@ public class Cinema extends Activity {
         if(player!=null){stopVideo();details(current);}
         else if("details".equals(screen))home();
         else if("scan".equals(screen))login("");
-        else if("home".equals(screen)&&section!=0)jump(0);else super.onBackPressed();
+        else if("home".equals(screen)&&section!=1)jump(1);else super.onBackPressed();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(player!=null&&e.getKeyCode()==KeyEvent.KEYCODE_DPAD_CENTER&&!surface.isControllerFullyVisible()){
@@ -410,7 +456,7 @@ public class Cinema extends Activity {
     }
     @Override protected void onPause(){if(player!=null){player.pause();remember();}super.onPause();}
     @Override protected void onDestroy(){
-        epoch++;stopVideo();art.shutdownNow();
+        epoch++;stopVideo();art.shutdownNow();stills.shutdownNow();
         if(disk!=null)files.execute(disk::close);
         files.shutdown();super.onDestroy();
     }
